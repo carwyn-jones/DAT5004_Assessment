@@ -74,9 +74,13 @@ def insert_cricketer():
     country_id = validate_country(country)
 
     matches = questionary.text("Enter number of matches played:").ask()
+    matches = validate_integer(matches)
     runs = questionary.text("Enter number of runs scored:").ask()
+    runs = validate_integer(runs)
     maximum = questionary.text("Enter highest score:").ask()
+    maximum = validate_integer(maximum)
     average = questionary.text("Enter batting average:").ask()
+    average = validate_float(average)
 
     # check details are correct
     confirmation = questionary.confirm("Are these details correct?").ask()
@@ -96,8 +100,15 @@ def insert_cricketer():
             cursor.execute("""
             INSERT INTO cricketers
             (cricketer_name, country_id, matches_played, runs_scored, highest_score, batting_average)
-            VALUES (?)
+            VALUES (?, ?, ?, ?, ?, ?)
             """, (name, country_id, matches, runs, maximum, average))
+
+    # ask if user wants to add another cricketer
+    add_another = questionary.confirm("Would you like to add another cricketer?").ask()
+    if add_another:
+        insert_cricketer()
+    else:
+        show_main_menu()
 
     return 0
 
@@ -119,9 +130,14 @@ def view_cricketers(name):
         WHERE cr.cricketer_name = ?
         """, (name,))
 
-        rows = cursor.fetchall()
-        for row in rows:
+        output = cursor.fetchall()
+        for row in output:
             print(row)
+
+        # return to main menu once user is ready
+        main_menu_return = questionary.confirm("Press enter to return to the main menu").ask()
+        if main_menu_return:
+            show_main_menu()
 
     return 0
 
@@ -161,8 +177,8 @@ def find_best_score():
             JOIN countries co ON cr.country_id = co.country_id
             WHERE cr.highest_score = ?
             """, (max_score,))
-            rows = cursor.fetchall()
-            for row in rows:
+            output = cursor.fetchall()
+            for row in output:
                 print(row)
         else:
             print("No cricketers found in the database")
@@ -186,12 +202,12 @@ def update_cricketer():
         JOIN countries co ON cr.country_id = co.country_id
         WHERE cr.cricketer_name = ?
         """, (name,))
-        rows = cursor.fetchall()
+        output = cursor.fetchall()
 
         # check that only one cricketer matches the name
         cricketer_id = None
         # if no cricketer exists, prompt user to try again
-        if len(rows) == 0:
+        if len(output) == 0:
             print("No cricketers found with that name")
             try_again = questionary.confirm("Do you want to try again?").ask()
             if try_again:
@@ -199,16 +215,16 @@ def update_cricketer():
             else:
                 show_main_menu()
         # if more than one cricketer exists with the same name, ask user to choose the correct one
-        if len(rows) > 1:
+        if len(output) > 1:
             print("Multiple cricketers found with same name")
             chosen_cricketer = questionary.select(
                 "Please choose the correct cricketer",
-                choices = [f"{row[0]} - {row[1]}" for row in rows]
+                choices = [f"{row[0]} - {row[1]}" for row in output]
             ).ask()
             cricketer_id = int(chosen_cricketer.split(" - ")[0])
         # if only one cricketer exists with the given name, use that cricketer_id
-        if len(rows) == 1:
-            cricketer_id = rows[0][0]
+        if len(output) == 1:
+            cricketer_id = output[0][0]
 
         # ask user to choose field to update
         chosen_field = questionary.select(
@@ -282,12 +298,12 @@ def delete_cricketer():
         FROM cricketers
         WHERE cricketer_name = ?
         """, (cricketer_name,))
-        rows = cursor.fetchall()
+        output = cursor.fetchall()
 
         # check that only one cricketer matches the name
         cricketer_id = None
         # if no cricketer exists, prompt user to try again
-        if len(rows) == 0:
+        if len(output) == 0:
             print("No cricketers found with that name")
             try_again = questionary.confirm("Do you want to try again?").ask()
             if try_again:
@@ -295,16 +311,16 @@ def delete_cricketer():
             else:
                 show_main_menu()
         # if more than one cricketer exists with the same name, ask user to choose the correct one
-        if len(rows) > 1:
+        if len(output) > 1:
             print("Multiple cricketers found with same name")
             chosen_cricketer = questionary.select(
                 "Please choose the correct cricketer",
-                choices = [f"{row[0]} - {row[1]}" for row in rows]
+                choices = [f"{row[0]} - {row[1]}" for row in output]
             ).ask()
             cricketer_id = int(chosen_cricketer.split(" - ")[0])
         # if only one cricketer exists with the given name, use that cricketer_id
-        if len(rows) == 1:
-            cricketer_id = rows[0][0]
+        if len(output) == 1:
+            cricketer_id = output[0][0]
 
         # final check to ensure deletion is desired
         print("Full cricketer details")
@@ -351,19 +367,19 @@ def show_main_menu():
     ).ask()
 
     match choice:
-        case "1. Insert Cricketer":
+        case "Insert Cricketer":
             insert_cricketer()
-        case "2. View All Cricketers":
+        case "View All Cricketers":
             view_cricketers("*")
-        case "3. Find Cricketer by Name":
+        case "Find Cricketer by Name":
             find_cricketer_by_name()
-        case "4. Find Best Score":
+        case "Find Best Score":
             find_best_score()
-        case "5. Update Cricketer":
+        case "Update Cricketer":
             update_cricketer()
-        case "6. Delete Cricketer":
+        case "Delete Cricketer":
             delete_cricketer()
-        case "7. Exit":
+        case "Exit":
             return 0
 
 
